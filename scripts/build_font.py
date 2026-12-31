@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw, ImageFont
 OUT = Path(__file__).resolve().parent.parent / "assets" / "fonts"
 SOURCE = "/usr/share/fonts/liberation/LiberationSans-{}.ttf"
 SIZE, UNIT, BASE = 11, 100, 10
-CHARS = [chr(c) for c in range(32, 127)] + list("λ·–—’←→×")
+CHARS = [chr(c) for c in range(32, 127)] + list("λ·–\u2014’←→×")
 
 
 def glyph(font, ch):

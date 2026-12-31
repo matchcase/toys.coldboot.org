@@ -465,45 +465,124 @@ def tileex():
     return v, None
 
 
-def art():
-    """Pepper's-ghost pyramid: a ringed planet hovering in cyan glass over obsidian."""
+def mirror():
+    """Pepper's-ghost pyramid: a luminous portrait bust hovering in cyan glass over obsidian."""
     v, g = volume(), volume()
     ax, ay = np.abs(X - C), np.abs(Y - C)
     sq = np.maximum(ax, ay)
     cyan, obsidian = (88, 240, 255), (44, 40, 66)
     fill(v, (rrect(X, Y, 7, 56, 7, 56, 5) <= 0) & span(Z, 0, 2), (30, 28, 50), MAT_SATIN)
-    fill(v, (rrect(X, Y, 8, 55, 8, 55, 5) <= 0) & span(Z, 3, 4), cyan, 0, True)
+    fill(v, (rrect(X, Y, 6, 57, 6, 57, 5) <= 0) & span(Z, 3, 4), cyan, 0, True)
     fill(v, (rrect(X, Y, 6, 57, 6, 57, 5) <= 0) & span(Z, 5, 9), obsidian, MAT_GLASS)
-    fill(v, (rrect(X, Y, 8, 55, 8, 55, 4) <= 0) & (Z == 10), (66, 60, 96), MAT_GLASS)
+    fill(v, (rrect(X, Y, 8, 55, 8, 55, 4) <= 0) & (Z == 10), (52, 46, 80), MAT_GLASS)
     r = np.hypot(X - C, Y - C)
-    tint(v, (Z == 10) & (np.abs(r - 13) < 1.1), cyan, 0, True)
-    tint(v, (Z == 10) & (r < 5), (196, 120, 255), 0, True)
-    tint(v, (Z == 10) & (np.abs(r - 8.5) < 0.7), (120, 120, 220), 0, True)
-    # Glass faces
-    edge = 21.5 * (1 - (Z - 11) / 48)
-    shell = (sq <= edge) & (sq > edge - 1.4) & span(Z, 11, 58)
-    fill(g, shell, (120, 226, 255), MAT_GLASS)
+    tint(v, (Z == 10) & (np.abs(r - 17) < 1.1), cyan, 0, True)
+    tint(v, (Z == 10) & (r < 12), (38, 62, 140), 0, True)
+    tint(v, (Z == 10) & (r < 7), (56, 122, 200), 0, True)
+    # A clear frustum: glass faces, thin bright seams, and a lit rim where the tip is cut off
+    top = 57
+    edge = 21.5 - (Z - 11) * (16 / (top - 11))
+    inside = (sq <= edge) & span(Z, 11, top)
+    fill(g, inside & ((sq > edge - 1.4) | (Z == top)), (120, 226, 255), MAT_GLASS)
     along = np.where(ax > ay, Y, X) - C
-    streak = (np.abs(along + 9 - (Z - 20) * 0.62) < 1.2) & span(Z, 13, 30)
-    streak |= (np.abs(along + 5 - (Z - 20) * 0.62) < 0.6) & span(Z, 13, 26)
-    tint(g, shell & streak, (236, 255, 255), 0, True)
-    # Bright metal seams along the four edges and the foot
-    seam = (ax > edge - 1.9) & (ay > edge - 1.9) & (sq <= edge + 0.4) & span(Z, 11, 58)
-    fill(v, seam, (150, 246, 255), 0, True)
+    streak = (np.abs(along + 13 - (Z - 20) * 0.36) < 1.2) & span(Z, 14, 30)
+    streak |= (np.abs(along + 10 - (Z - 20) * 0.36) < 0.6) & span(Z, 14, 21)
+    tint(g, (sq > edge - 1.4) & streak, (236, 255, 255), 0, True)
+    seam = inside & (ax > edge - 1.5) & (ay > edge - 1.5)
+    fill(v, seam, (84, 206, 244), 0, True)
     fill(v, (sq <= edge + 0.4) & (sq > edge - 1.5) & (Z == 11), (64, 190, 230), 0, True)
-    fill(v, (sq <= 2) & span(Z, 56, 59), (240, 255, 255), 0, True)
-    # Hologram
-    cz = 26
-    d = np.sqrt((X - C) ** 2 + (Y - C) ** 2 + (Z - cz) ** 2)
-    planet = d <= 7.6
-    fill(v, planet, (255, 96, 190), 0, True)
-    band = np.sin((Z - cz) * 1.05 + (X - C) * 0.18)
-    tint(v, planet & (band > 0.35), (255, 160, 214))
-    tint(v, planet & (band < -0.6), (214, 62, 190))
-    tilt = (Z - cz) - (X - C) * 0.34
-    ring = (np.abs(tilt) <= 0.8) & (r >= 9.4) & (r <= 12.4)
-    fill(v, ring, (255, 232, 120), 0, True)
+    fill(v, inside & (sq > edge - 1.7) & (Z >= top - 1), (226, 255, 255), 0, True)
+    # The portrait, lit from one side: every form gets a bright, a middle and a deep tone
+    lit, mid, deep = (126, 226, 255), (48, 150, 228), (32, 84, 184)
+    u, w = X - C, Y - C
+    rise = np.clip((Z - 14) / 10, 0, 1)
+    body = ((np.abs(u) / 12.6) ** 2.4 + (np.abs(w) / 6.8) ** 2 <= 1 - rise**2.6) & span(Z, 14, 24)
+    neck = (np.hypot(u, w + 0.5) <= 3.9) & span(Z, 20, 29)
+    fill(v, body | neck, mid, 0, True)
+    glow = u * 0.6 + w * 0.3 + (Z - 19) * 0.9
+    tint(v, (body | neck) & (glow > 3.5), lit)
+    tint(v, (body | neck) & (glow < -3.5), deep)
+    tint(v, body & (Z % 3 == 0) & (glow <= 3.5), (40, 116, 206))
+    tint(v, neck & (Z >= 25), deep)
+    # Head: an egg with a narrower jaw, under a banded cap of hair
+    jaw = np.where(Z < 35, 1 - ((35 - Z) / 9.6) ** 2 * 0.4, 1)
+    head = np.sqrt((u / (7.7 * jaw)) ** 2 + (w / (7.8 * jaw)) ** 2 + ((Z - 35.5) / 10.2) ** 2) <= 1
+    fill(v, head, (178, 234, 255), 0, True)
+    hair = head & ((Z >= 42) | (w < 0.4 - (Z - 35) * 0.1) | ((np.abs(u) > 5) & (Z > 31)))
+    face = head & ~hair
+    tint(v, face & (u < -2.6), (132, 206, 248))
+    tint(v, face & (u > 0.6), (236, 252, 255))
+    tint(v, hair, (20, 46, 124))
+    tint(v, hair & (Z % 3 == 0) & (Z < 44), (40, 92, 188))
+    # Eyes, nose, mouth
+    front, dark = face & (w > 2), (18, 40, 104)
+    tint(v, front & span(Z, 35, 36) & span(np.abs(u), 1.5, 3.5), dark)
+    fill(v, (np.abs(u) <= 1) & span(Z, 32, 34) & (w > 4) & (w <= 8.4 - (Z - 32) * 0.4), (250, 255, 255), 0, True)
+    tint(v, front & (np.abs(u) <= 2) & span(Z, 28, 29), (52, 98, 184))
     return v, g
+
+
+def gazer():
+    """Midnight book on a brass easel, gilt edges, with an amber iris hovering over the line being read."""
+    v = volume()
+    ink, slate, slate_hi, slate_dk = (28, 34, 66), (72, 88, 146), (112, 132, 196), (44, 54, 98)
+    ivory, dim, gold, amber = (244, 236, 212), (112, 124, 170), (255, 204, 84), (255, 168, 44)
+    # The book leans back two up, one along, so every row of print is a whole slice.
+    cz, lean = 31, np.sqrt(5)
+    col, dx = X - C, np.abs(X - C)
+    n = (2 * (Y - C) + (Z - cz)) / lean  # out of the page
+    up = (2 * (Z - cz) - (Y - C)) / lean  # up the page
+    # Boards, spine and gilt page block
+    fill(v, (dx <= 27) & (np.abs(up) <= 24) & span(n, -3.4, -0.6), slate, MAT_SATIN)
+    tint(v, ((dx > 25) | (np.abs(up) > 22)) & (n < 0), slate_hi)
+    fill(v, (dx <= 3) & (np.abs(up) <= 24) & span(n, -4.9, -0.6), slate_hi, MAT_SATIN)
+    swell = 2.2 + 2.8 * np.sin(np.pi * np.clip(dx / 25, 0, 1) ** 0.62)
+    block = (dx <= 24.5) & (np.abs(up) <= 21.5) & (n > -0.8) & (n <= swell)
+    fill(v, block, (226, 168, 66), MAT_SATIN)
+    leaf = block & (n > swell - 2.2) & (dx <= 23.5) & (np.abs(up) <= 20)
+    tint(v, leaf, ink, 0)
+    tint(v, leaf & (dx < 1), (14, 18, 40))
+    # Print: two slices on, two off. The anchored line burns gold right across the spread.
+    lines = (  # runs for the left page, then the right
+        (46, ((-21, -9, dim), (-6, -4, dim)), ((4, 12, dim), (15, 21, dim))),
+        (42, ((-21, -16, dim), (-13, -4, dim)), ((4, 21, dim),)),
+        (38, ((-21, -11, dim), (-8, -4, ivory)), ((4, 8, ivory), (11, 21, ivory))),
+        (34, ((-21, -4, gold),), ((4, 21, gold),)),
+        (30, ((-21, -14, ivory), (-11, -4, ivory)), ((4, 14, ivory), (17, 21, dim))),
+        (26, ((-21, -7, dim),), ((4, 21, dim),)),
+        (22, ((-21, -14, dim), (-11, -4, dim)), ((4, 9, dim), (12, 21, dim))),
+        (18, ((-21, -10, dim),), ((4, 16, dim),)),
+    )
+    for z0, *pages in lines:
+        for x0, x1, tone in (run for runs in pages for run in runs):
+            tint(v, leaf & span(Z, z0, z0 + 1) & span(col, x0, x1), tone, 0, tone != dim)
+    # The iris: a thin gold ring and a pupil, floating level with the page, just above that line
+    out = np.hypot(col - 12.5, up - 10)
+    hover = n - 11
+    tint(v, leaf & (out <= 10) & (Z >= 38), (62, 46, 66), 0, False)
+    ring = np.hypot(out - 7.4, hover)
+    fill(v, ring <= 1.35, gold, 0, True)
+    tint(v, (ring <= 1.35) & (up < 8), amber)
+    pupil = np.hypot(out, hover) <= 2.1
+    fill(v, pupil, (255, 240, 176), 0, True)
+    # The same eye, stamped in gilt on the back boards
+    back = (n < -2) & (dx < 25)
+    lens = np.maximum(np.hypot(col, up + 8), np.hypot(col, up - 8))
+    tint(v, back & (lens <= 17.4), slate_dk, 0)
+    tint(v, back & (np.abs(lens - 17.4) <= 1.2), BRASS, MAT_SATIN)
+    tint(v, back & (np.hypot(col, up) <= 4.4), BRASS, MAT_SATIN)
+    tint(v, back & (np.hypot(col, up) <= 1.6), slate_dk, 0)
+    # Easel: foot, ledge and two props behind
+    foot = rrect(X, Y, 10, 53, 14, 53, 4)
+    fill(v, (foot <= 0) & span(Z, 0, 2), slate_dk, MAT_SATIN)
+    tint(v, (Z == 2) & (foot > -1.6), BRASS)
+    for s in (-1, 1):
+        beside = np.abs(X - (C + s * 20)) <= 1.6
+        fill(v, beside & (stroke(Y, Z, (18, 3), (24, 34)) <= 1.7) & (n < -0.6), BRASS, MAT_CHROME)
+        fill(v, beside & span(Y, 40, 43) & span(Z, 3, 11) & (n < -0.6), BRASS, MAT_CHROME)
+    fill(v, (dx <= 22) & span(Z, 5, 6) & span(Y, 39, 49), BRASS_DK, MAT_SATIN)
+    fill(v, (dx <= 22) & span(Z, 5, 8) & span(Y, 48, 49), BRASS, MAT_SATIN)
+    return v, None
 
 
 def blog():
@@ -559,7 +638,8 @@ TOYS = {
     "skid": skid,
     "joyce": joyce,
     "tileex": tileex,
-    "art": art,
+    "mirror": mirror,
+    "gazer": gazer,
     "blog": blog,
     **MORE_TOYS,
 }
@@ -809,6 +889,13 @@ def main() -> None:
         print(f"{name:16} {b['w']}x{b['l']}x{b['h']}  {(SPRITES / (name + '.png')).stat().st_size / 1024:.0f} KB")
     manifest = {k: manifest[k] for k in TOYS if k in manifest}
     manifest_path.write_text(json.dumps(manifest, indent=1) + "\n")
+    # Sheets of toys that no longer exist
+    wanted = {f"{part['name']}.png" for parts in manifest.values() for part in parts.values()}
+    if manifest.keys() == TOYS.keys():
+        for old in SPRITES.glob("*.png"):
+            if old.name not in wanted:
+                old.unlink()
+                print(f"removed {old.name}")
 
 
 if __name__ == "__main__":

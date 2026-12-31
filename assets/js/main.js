@@ -1,3 +1,4 @@
+import { dock } from './dock.js';
 import { createToyStage, decodeToySheet, projectPoint, renderToy, LIFT, SQUASH, STAGE } from './toy-renderer.js';
 
 const TAU = Math.PI * 2;
@@ -25,6 +26,7 @@ const VENTS = {
   seergpt: { kind: 'spark', at: [[13, 32, 54], [50, 30, 48], [38, 32, 63], [22, 46, 40], [44, 46, 58]], every: 0.5, size: 4, tone: ['#ffffff', '#f0b4ff'] },
   comboman: { kind: 'spark', at: [[12, 34, 48], [24, 34, 46], [18, 34, 51], [41, 35, 22], [32, 26, 24], [52, 25, 24]], every: 0.55, size: 4, tone: STAR },
   roguerush: { kind: 'spark', at: [[18, 38, 30], [32, 40, 33], [46, 30, 30], [26, 28, 33], [37, 35, 58]], every: 0.7, size: 3, tone: STAR },
+  gazer: { kind: 'spark', at: [[44, 34, 52], [36.5, 37, 45], [51.5, 37, 45], [44, 40, 39], [18, 34, 36], [28, 34, 36]], every: 0.8, size: 3, tone: STAR },
   yui: { kind: 'note', at: [[24, 40, 24], [47, 36, 58], [34, 38, 38]], every: 1.1, size: 0, tone: ['#ffffff', '#10142e'] },
 };
 
@@ -37,9 +39,18 @@ const MOTION = {
 const root = document.documentElement;
 const shelf = document.getElementById('toys');
 const tip = document.getElementById('tip');
+const peek = document.getElementById('tip-preview');
+const peekPicture = peek.querySelector('.picture');
 const spinButton = document.getElementById('spin');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const noHover = matchMedia('(hover: none)');
+
+// The picture a toy shows beside its balloon. Its size is in the markup, so space is kept before it loads.
+function readShot({ dataset }) {
+  if (!dataset.preview) return null;
+  const [w, h] = dataset.previewSize.split('x').map(Number);
+  return { src: dataset.preview, alt: dataset.previewAlt ?? '', w, h, img: null, ready: false };
+}
 
 const toys = [...document.querySelectorAll('.toy')].map((link, index) => ({
   link,
@@ -49,6 +60,7 @@ const toys = [...document.querySelectorAll('.toy')].map((link, index) => ({
   name: link.querySelector('.toy-name').textContent,
   about: link.querySelector('.toy-about').textContent,
   opens: link.dataset.opens,
+  shot: readShot(link),
 }));
 
 let view = { w: 0, h: 0, top: 0, dpr: 1, scale: 3, unit: 3 };
@@ -61,6 +73,8 @@ let puffs = [];
 let scrolledAt = -1e9;
 let settled = true;
 let tipBox = { w: 0, h: 0 };
+let peekFrame = { w: 0, h: 0 }; // what the preview window adds around its picture
+let docked = null; // where the balloon was last placed, and for which scroll position
 const stage = createToyStage();
 
 const damp = (rate, dt) => 1 - Math.exp(-rate * dt);
@@ -506,21 +520,60 @@ function showTip(toy) {
   tip.querySelector('small').textContent = `${noHover.matches ? 'Tap' : 'Click'} for ${toy.opens} · drag to spin`;
   tip.classList.add('on');
   tipBox = { w: tip.offsetWidth, h: tip.offsetHeight };
+  docked = null;
+  if (!noHover.matches) loadShot(toy);
 }
+
+// Fetched the first time a toy is pointed at, then kept. The window opens once the picture is decoded.
+async function loadShot(toy) {
+  const { shot } = toy;
+  if (!shot || shot.img) return;
+  shot.img = new Image(shot.w, shot.h);
+  shot.img.alt = shot.alt;
+  shot.img.src = shot.src;
+  try {
+    await shot.img.decode();
+    shot.ready = true;
+  } catch (err) {
+    toy.shot = null; // just the balloon, then
+    console.error(err);
+  }
+  if (active === toy) docked = null;
+}
+
+const SHOT_SCALES = [1, 0.75, 0.5];
 
 function placeTip(toy) {
   // The balloon lives in the page like the toys do, but stays inside the window.
-  const reach = (toy.half + 14) * view.unit;
-  let y = toy.homeY - 8 * view.unit - reach - tipBox.h;
-  if (y < view.top + 8) y = toy.homeY + reach + 8 * view.unit;
-  y = Math.max(view.top + 8, Math.min(y, view.top + view.h - tipBox.h - 8));
-  const x = Math.max(8, Math.min(view.w - tipBox.w - 8, toy.homeX - tipBox.w / 2));
-  tip.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  if (docked && docked.toy === toy && docked.top === view.top && docked.h === view.h) return;
+  docked = { toy, top: view.top, h: view.h };
+  const { shot } = toy;
+  const reachX = 36 * view.unit, reachY = (toy.half + 22) * view.unit;
+  const box = { x: toy.homeX - reachX, y: toy.homeY - view.top - reachY, w: reachX * 2, h: reachY * 2 };
+  const sizes = shot && !noHover.matches
+    ? SHOT_SCALES.map((k) => ({ w: Math.round(shot.w * k) + peekFrame.w, h: Math.round(shot.h * k) + peekFrame.h })) : [];
+  const spot = dock(view, box, tipBox, sizes);
+  tip.style.transform = `translate(${Math.round(spot.tip.x)}px, ${Math.round(spot.tip.y + view.top)}px)`;
+
+  const open = Boolean(spot.preview && shot.ready && tip.classList.contains('on'));
+  if (open) {
+    const { x, y, size } = spot.preview;
+    if (shot.img.parentNode !== peekPicture) {
+      peek.querySelector('strong').textContent = shot.src.split('/').pop();
+      peekPicture.replaceChildren(shot.img);
+    }
+    peekPicture.style.width = `${sizes[size].w - peekFrame.w}px`;
+    peekPicture.style.height = `${sizes[size].h - peekFrame.h}px`;
+    peek.style.transform = `translate(${Math.round(x)}px, ${Math.round(y + view.top)}px)`;
+  }
+  peek.classList.toggle('on', open);
 }
 
 function hideTip() {
   tip.classList.remove('on');
   tip.style.transform = '';
+  peek.classList.remove('on');
+  docked = null;
 }
 
 /* ---------- Input ---------- */
@@ -617,7 +670,7 @@ function bind(toy) {
     const over = e.pointerType === 'mouse' && document.elementFromPoint(e.clientX, e.clientY)?.closest('.toy') === link;
     if (over) {
       activate(toy);
-      tip.classList.add('on');
+      showTip(toy);
     } else activate(null);
   };
   link.addEventListener('pointerup', release);
@@ -682,6 +735,10 @@ async function start() {
   const touch = () => root.classList.toggle('touch', noHover.matches);
   touch();
   root.classList.add('live');
+  peek.classList.add('on'); // still empty: measure the window's own frame, once
+  peekFrame = { w: peek.offsetWidth, h: peek.offsetHeight };
+  peek.classList.remove('on');
+  for (const { link, shot } of toys) if (shot?.alt) link.setAttribute('aria-description', `Preview: ${shot.alt}`);
   layout();
   toys.forEach(bind);
   noHover.addEventListener('change', () => { touch(); layout(); });

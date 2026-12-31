@@ -272,6 +272,56 @@ h1 {
 #tip p { margin: 0; line-height: 24px; }
 #tip small { display: block; margin-top: 2px; color: #6b6750; font-size: 22px; line-height: 24px; }
 
+/* ---------- Preview window, docked beside the balloon ---------- */
+
+#tip-preview {
+  position: absolute;
+  z-index: 31;
+  top: 0;
+  left: 0;
+  display: none;
+  padding: 6px;
+  background: #ece9d8;
+  box-shadow: inset 0 0 0 var(--px) var(--ink), inset 4px 4px 0 #fff, inset -4px -4px 0 #aca899;
+  clip-path: var(--notch);
+  pointer-events: none;
+}
+
+#tip-preview.on { display: block; }
+
+/* The bar takes the picture's width, whatever its own text would need. */
+#tip-preview strong {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  height: 26px;
+  margin-bottom: 4px;
+  padding: 0 6px;
+  overflow: hidden;
+  color: #fff;
+  line-height: 25px;
+  white-space: nowrap;
+  text-shadow: 2px 2px 0 #0a2f8f;
+  background: linear-gradient(#5fa0ff 0 2px, #2f77ee 2px 6px, #1f62dc 6px 18px, #2a6fe8 18px 22px, #0f3fae 22px);
+}
+
+/* A 1px ink line around the picture, sunk into the window. */
+#tip-preview .picture {
+  box-sizing: content-box;
+  width: 0;
+  height: 0;
+  margin: 2px;
+  border: 1px solid var(--ink);
+  box-shadow: -2px -2px 0 #aca899, 2px 2px 0 #fff;
+}
+
+#tip-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: auto; /* screenshots, not pixel art */
+}
+
 @media (max-width: 640px) {
   :root { --wall-scale: 2; }
   .titlebar {
