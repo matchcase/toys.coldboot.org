@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-wall="lace">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>toys.coldboot.org</title>
+    <meta name="description" content="Sarthak Shah's projects as floating pixel-art toys. Spin them, fling them, open them.">
+    <meta name="theme-color" content="#2a60c6">
+    <meta property="og:title" content="toys.coldboot.org">
+    <meta property="og:description" content="Sarthak Shah's projects as floating pixel-art toys.">
+    <meta property="og:url" content="https://toys.coldboot.org">
+    <meta property="og:type" content="website">
+    <link rel="icon" type="image/png" href="favicon.png">
+    <link rel="preload" href="assets/fonts/toybox-pixel-bold.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="styles.css">
+    <script>
+      try {
+        const wall = localStorage.getItem('toys-wall');
+        if (/^(lace|teal|sky|meadow)$/.test(wall)) document.documentElement.dataset.wall = wall;
+      } catch {}
+    </script>
+    <script type="module" src="assets/js/main.js"></script>
+  </head>
+  <body>
+    <canvas id="stage" aria-hidden="true"></canvas>
+
+    <header class="titlebar">
+      <img src="favicon.png" alt="" width="22" height="22">
+      <h1>toys.coldboot.org</h1>
+      <a class="back" href="https://coldboot.org">← coldboot.org</a>
+    </header>
+
+    <main>
+      <ul id="toys" aria-label="Projects">
+        <li>
+          <a class="toy" data-toy="memlambda" data-opens="GitHub" href="https://github.com/matchcase/memlambda" target="_blank" rel="noopener">
+            <span class="toy-name">memlambda</span>
+            <span class="toy-about">Typed tool calls and belief revision for agents</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="plato-oversight" data-opens="the PDF" href="https://coldboot.org/papers/plato-oversight.pdf" target="_blank" rel="noopener">
+            <span class="toy-name">plato-oversight</span>
+            <span class="toy-about">Paper: the limits of cross-model latent oversight</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="nom" data-opens="GitHub" href="https://github.com/matchcase/nom" target="_blank" rel="noopener">
+            <span class="toy-name">nom</span>
+            <span class="toy-about">An event-sourced coding agent in Chez Scheme</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="buildq" data-opens="GitHub" href="https://github.com/matchcase/buildq" target="_blank" rel="noopener">
+            <span class="toy-name">buildq</span>
+            <span class="toy-about">A zero-daemon build queue for coding agents</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="perpetual-stew" data-opens="GitHub" href="https://github.com/matchcase/perpetual-stew" target="_blank" rel="noopener">
+            <span class="toy-name">perpetual-stew</span>
+            <span class="toy-about">A package manager for agent-built personal apps</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="skid" data-opens="GitHub" href="https://github.com/matchcase/skid" target="_blank" rel="noopener">
+            <span class="toy-name">skid</span>
+            <span class="toy-about">Declarative skills and MCP servers for agents</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="joyce" data-opens="GitHub" href="https://github.com/matchcase/joyce" target="_blank" rel="noopener">
+            <span class="toy-name">joyce</span>
+            <span class="toy-about">A stream-of-consciousness language model</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="tileex" data-opens="GitHub" href="https://github.com/matchcase/TileEx" target="_blank" rel="noopener">
+            <span class="toy-name">TileEx</span>
+            <span class="toy-about">Pulls the repeating tile out of any wallpaper</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="art" data-opens="the gallery" href="https://art.coldboot.org" target="_blank" rel="noopener">
+            <span class="toy-name">art.coldboot.org</span>
+            <span class="toy-about">Webcam installations that run in your browser</span>
+          </a>
+        </li>
+        <li>
+          <a class="toy" data-toy="blog" data-opens="the blog" href="https://blog.coldboot.org" target="_blank" rel="noopener">
+            <span class="toy-name">blog.coldboot.org</span>
+            <span class="toy-about">Notes on agents, types and Guix</span>
+          </a>
+        </li>
+      </ul>
+    </main>
+
+    <div class="tray">
+      <div class="swatches" role="group" aria-label="Wallpaper">
+        <button type="button" class="swatch" data-wall="lace" aria-pressed="true" aria-label="Blue weave wallpaper" title="Blue weave"></button>
+        <button type="button" class="swatch" data-wall="teal" aria-pressed="false" aria-label="Teal tiles wallpaper" title="Teal tiles"></button>
+        <button type="button" class="swatch" data-wall="sky" aria-pressed="false" aria-label="Cloud checker wallpaper" title="Cloud checker"></button>
+        <button type="button" class="swatch" data-wall="meadow" aria-pressed="false" aria-label="Green meadow wallpaper" title="Green meadow"></button>
+      </div>
+      <button type="button" id="spin" aria-pressed="false" aria-label="Pause the toys" title="Pause the toys"></button>
+    </div>
+
+    <div id="tip" aria-hidden="true">
+      <strong></strong>
+      <p></p>
+      <small></small>
+    </div>
+  </body>
+</html>
