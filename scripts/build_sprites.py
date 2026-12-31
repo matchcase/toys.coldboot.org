@@ -6,7 +6,7 @@
     python3 scripts/build_sprites.py wallpapers # just the tiles
 
 Each toy is sculpted in a 64x64x64 VoxelVolume (z up, +y is the front, x right) and saved as
-one PNG with three rows of the same horizontal slice strip, ground slice first:
+one indexed PNG with three rows of the same horizontal slice strip, ground slice first:
 
     row 0  albedo
     row 1  surface normals
@@ -27,85 +27,13 @@ from PIL import Image
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from voxel import MAT_CHROME, MAT_GLASS, MAT_SATIN, VoxelVolume, compute_normals  # noqa: E402
+from more_toys import MORE_TOYS  # noqa: E402
+from sculpt import *  # noqa: E402,F403
+from voxel import VoxelVolume, compute_normals  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SPRITES = ROOT / "assets" / "sprites"
 WALLPAPERS = ROOT / "assets" / "wallpapers"
-
-N = 64
-C = (N - 1) * 0.5  # every toy spins about x = y = 31.5
-Z, Y, X = np.mgrid[0:N, 0:N, 0:N].astype(np.float32)
-
-BRASS = (232, 176, 62)
-BRASS_DK = (176, 118, 40)
-STEEL = (196, 206, 222)
-STEEL_DK = (120, 130, 152)
-IRON = (62, 66, 84)
-IRON_DK = (40, 42, 58)
-RUBBER = (44, 46, 60)
-PAPER = (250, 246, 232)
-
-
-# --------------------------------------------------------------------------- helpers
-
-
-def volume() -> VoxelVolume:
-    return VoxelVolume(N, N, N)
-
-
-def fill(v, mask, col, mat=0, glow=False):
-    v.occ |= mask
-    tint(v, mask, col, mat, glow)
-
-
-def tint(v, mask, col, mat=None, glow=None):
-    """Recolour voxels that are already solid."""
-    m = mask & v.occ
-    v.rgb[m] = col
-    if mat is not None:
-        v.mat[m] = mat
-    if glow is not None:
-        v.emi[m] = glow
-
-
-def carve(v, mask):
-    v.occ &= ~mask
-    v.emi &= ~mask
-    v.mat[mask] = 0
-
-
-def rrect(u, w, u0, u1, w0, w1, r):
-    """Signed distance to a rounded rectangle in any two axes."""
-    r = min(r, (u1 - u0) / 2, (w1 - w0) / 2)
-    qu = np.abs(u - (u0 + u1) / 2) - (u1 - u0) / 2 + r
-    qw = np.abs(w - (w0 + w1) / 2) - (w1 - w0) / 2 + r
-    return np.hypot(np.maximum(qu, 0), np.maximum(qw, 0)) + np.minimum(np.maximum(qu, qw), 0) - r
-
-
-def stroke(u, w, a, b):
-    """Distance to the segment a-b in any two axes."""
-    ab = np.array(b, float) - np.array(a, float)
-    t = np.clip(((u - a[0]) * ab[0] + (w - a[1]) * ab[1]) / float(ab @ ab), 0, 1)
-    return np.hypot(u - a[0] - t * ab[0], w - a[1] - t * ab[1])
-
-
-def span(a, lo, hi):
-    return (a >= lo) & (a <= hi)
-
-
-def inset(mask2d, steps):
-    """How many erosions each cell of a 2D mask survives (a cheap interior distance)."""
-    depth = np.zeros(mask2d.shape, np.float32)
-    cur = mask2d.copy()
-    for i in range(steps):
-        depth += cur
-        p = np.pad(cur, 1)
-        cur = cur & p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:]
-        if i % 2:
-            cur &= p[:-2, :-2] & p[2:, 2:] & p[:-2, 2:] & p[2:, :-2]
-    return depth
-
 
 # --------------------------------------------------------------------------- the toys
 
@@ -633,10 +561,14 @@ TOYS = {
     "tileex": tileex,
     "art": art,
     "blog": blog,
+    **MORE_TOYS,
 }
 
 
 # --------------------------------------------------------------------------- export
+
+
+NORMAL_TONES = 128
 
 
 def quantize(rgb):
@@ -677,14 +609,48 @@ def skin(layers, buried):
         layer[todo, :3] = 0
 
 
+def group_normals(rows, limit):
+    """Merge similar normals until a sheet needs at most `limit` of them (weighted k-means)."""
+    solid = rows[..., 3] > 0
+    tones, index, count = np.unique(rows[solid][:, :3], axis=0, return_inverse=True, return_counts=True)
+    if len(tones) <= limit:
+        return
+    pts, weight = tones.astype(np.float32), np.sqrt(count.astype(np.float32))
+    centre = pts[[int(weight.argmax())]]
+    gap = ((pts - centre[0]) ** 2).sum(1)
+    while len(centre) < limit:  # start from well-spread, well-used directions
+        centre = np.vstack([centre, pts[int((gap * weight).argmax())]])
+        gap = np.minimum(gap, ((pts - centre[-1]) ** 2).sum(1))
+    for _ in range(12):
+        near = ((pts[:, None] - centre[None]) ** 2).sum(-1).argmin(1)
+        for k in range(limit):
+            if (near == k).any():
+                centre[k] = np.average(pts[near == k], axis=0, weights=weight[near == k])
+    near = ((pts[:, None] - centre[None]) ** 2).sum(-1).argmin(1)
+    rows[solid, :3] = np.round(centre).astype(np.uint8)[near][index.reshape(-1)]
+
+
+def save_indexed(sheet, path):
+    """One 256-colour palette per sheet, with real alpha in it."""
+    flat = sheet.reshape(-1, 4).copy()
+    flat[flat[:, 3] == 0] = 0
+    colours, index = np.unique(flat, axis=0, return_inverse=True)
+    if len(colours) > 256:
+        raise ValueError(f"{path.name}: {len(colours)} colours do not fit one palette")
+    img = Image.fromarray(index.reshape(sheet.shape[:2]).astype(np.uint8), "P")
+    img.putpalette(colours[:, :3].astype(np.uint8).tobytes())
+    img.save(path, optimize=True, transparency=colours[:, 3].astype(np.uint8).tobytes())
+
+
 def export(v: VoxelVolume, name: str, pivot_z: float) -> dict:
     zs, ys, xs = np.nonzero(v.occ)
     lo = [int(a.min()) for a in (xs, ys, zs)]
     hi = [int(a.max()) + 1 for a in (xs, ys, zs)]
     box = (slice(lo[2], hi[2]), slice(lo[1], hi[1]), slice(lo[0], hi[0]))
     normals = compute_normals(v.to_rgba_volume())
-    if getattr(v, "soft", False):
-        normals = broad_normals(v.occ, normals)
+    soft = getattr(v, "soft", False)  # True for the whole toy, or a mask of its round parts
+    if soft is not False:
+        normals = np.where(np.broadcast_to(soft, v.occ.shape)[..., None], broad_normals(v.occ, normals), normals)
     normals = normals[box]
     occ = v.occ
     p = np.pad(occ, 1)
@@ -700,8 +666,9 @@ def export(v: VoxelVolume, name: str, pivot_z: float) -> dict:
     info[..., 3] = 255
     skin((rgba, normals, info), buried[box])
     rows = [np.concatenate(list(a), axis=1) for a in (rgba, normals, info)]
-    path = SPRITES / f"{name}.png"
-    Image.fromarray(np.concatenate(rows, axis=0)).save(path, optimize=True)
+    fixed = len(np.unique(np.concatenate([rows[0], rows[2]]).reshape(-1, 4), axis=0))
+    group_normals(rows[1], min(NORMAL_TONES, 255 - fixed))
+    save_indexed(np.concatenate(rows, axis=0), SPRITES / f"{name}.png")
     return {
         "name": name,
         "w": hi[0] - lo[0], "l": hi[1] - lo[1], "h": hi[2] - lo[2],
@@ -712,7 +679,7 @@ def export(v: VoxelVolume, name: str, pivot_z: float) -> dict:
 
 def build_toy(name: str) -> dict:
     v, g = TOYS[name]()
-    if not getattr(v, "soft", False):
+    if getattr(v, "soft", False) is not True:
         v.compute_cavity_ao(0.24)
     zs = np.nonzero(v.occ.any(axis=(1, 2)))[0]
     z0, z1 = int(zs.min()), int(zs.max())

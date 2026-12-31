@@ -210,5 +210,309 @@
     4
    ]
   }
+ },
+ "bounded-reweighting": {
+  "body": {
+   "name": "bounded-reweighting",
+   "w": 60,
+   "l": 32,
+   "h": 62,
+   "pivot": [
+    29.5,
+    15.5,
+    30.5
+   ],
+   "origin": [
+    2,
+    16,
+    0
+   ]
+  }
+ },
+ "one-bit": {
+  "body": {
+   "name": "one-bit",
+   "w": 60,
+   "l": 40,
+   "h": 60,
+   "pivot": [
+    29.5,
+    23.5,
+    29.5
+   ],
+   "origin": [
+    2,
+    8,
+    0
+   ]
+  }
+ },
+ "guix-parameters": {
+  "body": {
+   "name": "guix-parameters",
+   "w": 60,
+   "l": 47,
+   "h": 61,
+   "pivot": [
+    29.5,
+    20.5,
+    30.0
+   ],
+   "origin": [
+    2,
+    11,
+    0
+   ]
+  }
+ },
+ "plyppy": {
+  "body": {
+   "name": "plyppy",
+   "w": 58,
+   "l": 31,
+   "h": 62,
+   "pivot": [
+    28.5,
+    17.5,
+    30.5
+   ],
+   "origin": [
+    3,
+    14,
+    0
+   ]
+  }
+ },
+ "seergpt": {
+  "body": {
+   "name": "seergpt",
+   "w": 56,
+   "l": 56,
+   "h": 54,
+   "pivot": [
+    27.5,
+    27.5,
+    26.5
+   ],
+   "origin": [
+    4,
+    4,
+    0
+   ]
+  },
+  "glass": {
+   "name": "seergpt_glass",
+   "w": 38,
+   "l": 38,
+   "h": 39,
+   "pivot": [
+    18.5,
+    18.5,
+    4.5
+   ],
+   "origin": [
+    13,
+    13,
+    22
+   ]
+  }
+ },
+ "yui": {
+  "body": {
+   "name": "yui",
+   "w": 47,
+   "l": 12,
+   "h": 63,
+   "pivot": [
+    24.5,
+    4.5,
+    31.0
+   ],
+   "origin": [
+    7,
+    27,
+    1
+   ]
+  }
+ },
+ "plotter": {
+  "body": {
+   "name": "plotter",
+   "w": 62,
+   "l": 40,
+   "h": 63,
+   "pivot": [
+    30.5,
+    19.5,
+    31.0
+   ],
+   "origin": [
+    1,
+    12,
+    0
+   ]
+  }
+ },
+ "rational": {
+  "body": {
+   "name": "rational",
+   "w": 62,
+   "l": 26,
+   "h": 61,
+   "pivot": [
+    30.5,
+    12.5,
+    30.0
+   ],
+   "origin": [
+    1,
+    19,
+    0
+   ]
+  }
+ },
+ "combinators": {
+  "body": {
+   "name": "combinators",
+   "w": 58,
+   "l": 34,
+   "h": 54,
+   "pivot": [
+    28.5,
+    16.5,
+    26.5
+   ],
+   "origin": [
+    3,
+    15,
+    0
+   ]
+  }
+ },
+ "lambda-tool": {
+  "body": {
+   "name": "lambda-tool",
+   "w": 61,
+   "l": 20,
+   "h": 57,
+   "pivot": [
+    28.5,
+    9.5,
+    28.0
+   ],
+   "origin": [
+    3,
+    22,
+    1
+   ]
+  }
+ },
+ "comboman": {
+  "body": {
+   "name": "comboman",
+   "w": 60,
+   "l": 53,
+   "h": 50,
+   "pivot": [
+    29.5,
+    28.5,
+    24.5
+   ],
+   "origin": [
+    2,
+    3,
+    0
+   ]
+  }
+ },
+ "satori": {
+  "body": {
+   "name": "satori",
+   "w": 62,
+   "l": 34,
+   "h": 63,
+   "pivot": [
+    30.5,
+    16.5,
+    31.0
+   ],
+   "origin": [
+    1,
+    15,
+    0
+   ]
+  }
+ },
+ "domainsquare": {
+  "body": {
+   "name": "domainsquare",
+   "w": 46,
+   "l": 40,
+   "h": 63,
+   "pivot": [
+    19.5,
+    19.5,
+    31.0
+   ],
+   "origin": [
+    12,
+    12,
+    0
+   ]
+  }
+ },
+ "roguerush": {
+  "body": {
+   "name": "roguerush",
+   "w": 56,
+   "l": 41,
+   "h": 61,
+   "pivot": [
+    27.5,
+    19.5,
+    30.0
+   ],
+   "origin": [
+    4,
+    12,
+    0
+   ]
+  }
+ },
+ "swaytalk": {
+  "body": {
+   "name": "swaytalk",
+   "w": 38,
+   "l": 27,
+   "h": 64,
+   "pivot": [
+    17.5,
+    13.5,
+    31.5
+   ],
+   "origin": [
+    14,
+    18,
+    0
+   ]
+  }
+ },
+ "resume": {
+  "body": {
+   "name": "resume",
+   "w": 42,
+   "l": 8,
+   "h": 64,
+   "pivot": [
+    20.5,
+    3.5,
+    31.5
+   ],
+   "origin": [
+    11,
+    28,
+    0
+   ]
+  }
  }
 }
