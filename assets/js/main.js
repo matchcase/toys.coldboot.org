@@ -42,6 +42,7 @@ const tip = document.getElementById('tip');
 const peek = document.getElementById('tip-preview');
 const peekPicture = peek.querySelector('.picture');
 const spinButton = document.getElementById('spin');
+const tray = document.querySelector('.tray');
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const noHover = matchMedia('(hover: none)');
 
@@ -235,7 +236,10 @@ function layout() {
   const rows = rowsFor(toys.length, cols);
   const pitch = NEED_H * unit + label;
   const stagger = (cols === 2 ? 9 : 7) * unit;
-  const top = (small ? 34 : 50) + stagger;
+  // On short screens the tray sits at the top, beside the title bar.
+  const bar = tray.getBoundingClientRect();
+  const trayOnTop = bar.top < h / 2;
+  const top = Math.max(small ? 34 : 50, trayOnTop ? bar.bottom : 0) + stagger;
   let n = 0;
   rows.forEach((count, r) => {
     const cw = w / count;
@@ -258,8 +262,8 @@ function layout() {
       place(toy);
     }
   });
-  const tray = small || touch ? 60 : 44;
-  shelf.style.height = `${Math.round(top + pitch * rows.length + stagger + tray)}px`;
+  const foot = (trayOnTop ? 40 : bar.height) + (small || touch ? 20 : 4);
+  shelf.style.height = `${Math.round(top + pitch * rows.length + stagger + foot)}px`;
   clearPuffs();
   if (anchor) {
     window.scrollTo(0, anchor.homeY - anchorY);
@@ -698,22 +702,31 @@ function bind(toy) {
 
 /* ---------- Chrome ---------- */
 
-const THEME = { lace: '#2a60c6', teal: '#409597', sky: '#86bff1', meadow: '#54a340' };
+// Every wallpaper and the color it lends the browser's own chrome: --wall-base in styles.css.
+// The script in index.html's head picks one of these before first paint.
+const THEME = {
+  lace: '#2a60c6', teal: '#409597', sky: '#86bff1', meadow: '#54a340',
+  gingham: '#f7c492', damask: '#9c88ca', midnight: '#344086', parquet: '#daa050',
+  sakura: '#d88ea6', terracotta: '#ce7052', seigaiha: '#7386ce', circuit: '#8eb09a',
+};
 
 function setWall(name) {
   root.dataset.wall = name;
   document.querySelector('meta[name="theme-color"]').content = THEME[name];
   for (const b of document.querySelectorAll('.swatch')) b.setAttribute('aria-pressed', String(b.dataset.wall === name));
+  try {
+    sessionStorage.setItem('toys-wall', name); // so a reload brings a different one
+  } catch {}
 }
 
 for (const b of document.querySelectorAll('.swatch')) {
-  b.addEventListener('click', () => {
-    setWall(b.dataset.wall);
-    try {
-      localStorage.setItem('toys-wall', b.dataset.wall);
-    } catch {}
-  });
+  b.addEventListener('click', () => setWall(b.dataset.wall));
 }
+
+document.getElementById('shuffle').addEventListener('click', () => {
+  const others = Object.keys(THEME).filter((name) => name !== root.dataset.wall);
+  setWall(others[Math.floor(Math.random() * others.length)]);
+});
 
 function setPaused(on) {
   paused = on;

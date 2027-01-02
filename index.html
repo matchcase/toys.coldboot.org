@@ -14,10 +14,18 @@
     <link rel="preload" href="assets/fonts/toybox-pixel-bold.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="styles.css">
     <script>
-      try {
-        const wall = localStorage.getItem('toys-wall');
-        if (/^(lace|teal|sky|meadow)$/.test(wall)) document.documentElement.dataset.wall = wall;
-      } catch {}
+      // A random wallpaper on every load, picked before first paint, never the one this tab showed last.
+      {
+        const walls = 'lace teal sky meadow gingham damask midnight parquet sakura terracotta seigaiha circuit'.split(' ');
+        const root = document.documentElement;
+        let last;
+        try { last = sessionStorage.getItem('toys-wall'); } catch {}
+        const fresh = walls.filter((name) => name !== last);
+        const wall = fresh[Math.floor(Math.random() * fresh.length)];
+        root.dataset.wall = wall;
+        try { sessionStorage.setItem('toys-wall', wall); } catch {}
+        document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--wall-base').trim();
+      }
     </script>
     <script type="module" src="assets/js/main.js"></script>
   </head>
@@ -219,12 +227,23 @@
 
     <div class="tray">
       <div class="swatches" role="group" aria-label="Wallpaper">
-        <button type="button" class="swatch" data-wall="lace" aria-pressed="true" aria-label="Blue weave wallpaper" title="Blue weave"></button>
+        <button type="button" class="swatch" data-wall="lace" aria-pressed="false" aria-label="Blue weave wallpaper" title="Blue weave"></button>
         <button type="button" class="swatch" data-wall="teal" aria-pressed="false" aria-label="Teal tiles wallpaper" title="Teal tiles"></button>
         <button type="button" class="swatch" data-wall="sky" aria-pressed="false" aria-label="Cloud checker wallpaper" title="Cloud checker"></button>
         <button type="button" class="swatch" data-wall="meadow" aria-pressed="false" aria-label="Green meadow wallpaper" title="Green meadow"></button>
+        <button type="button" class="swatch" data-wall="gingham" aria-pressed="false" aria-label="Apricot gingham wallpaper" title="Apricot gingham"></button>
+        <button type="button" class="swatch" data-wall="damask" aria-pressed="false" aria-label="Lavender damask wallpaper" title="Lavender damask"></button>
+        <button type="button" class="swatch" data-wall="midnight" aria-pressed="false" aria-label="Midnight stars wallpaper" title="Midnight stars"></button>
+        <button type="button" class="swatch" data-wall="parquet" aria-pressed="false" aria-label="Honey parquet wallpaper" title="Honey parquet"></button>
+        <button type="button" class="swatch" data-wall="sakura" aria-pressed="false" aria-label="Sakura petals wallpaper" title="Sakura petals"></button>
+        <button type="button" class="swatch" data-wall="terracotta" aria-pressed="false" aria-label="Terracotta tiles wallpaper" title="Terracotta tiles"></button>
+        <button type="button" class="swatch" data-wall="seigaiha" aria-pressed="false" aria-label="Periwinkle waves wallpaper" title="Periwinkle waves"></button>
+        <button type="button" class="swatch" data-wall="circuit" aria-pressed="false" aria-label="Sage circuit board wallpaper" title="Sage circuit board"></button>
       </div>
-      <button type="button" id="spin" aria-pressed="false" aria-label="Pause the toys" title="Pause the toys"></button>
+      <div class="buttons">
+        <button type="button" id="shuffle" aria-label="Random wallpaper" title="Random wallpaper"></button>
+        <button type="button" id="spin" aria-pressed="false" aria-label="Pause the toys" title="Pause the toys"></button>
+      </div>
     </div>
 
     <div id="tip" aria-hidden="true">

@@ -861,7 +861,174 @@ def wall_meadow(n=48):
     return img
 
 
-WALLS = {"lace": wall_lace, "teal": wall_teal, "sky": wall_sky, "meadow": wall_meadow}
+def wall_gingham(n=32):
+    """Apricot picnic gingham in a two-tone twill, with a cross-stitch on every other dark check."""
+    y, x = np.mgrid[0:n, 0:n]
+    bands = (x % 16 < 8).astype(int) + (y % 16 < 8)
+    level = bands * 2 + ((x + y) % 4 < 2)
+    img = pick(level, [(255, 226, 188), (253, 220, 179), (250, 200, 150), (247, 192, 140), (238, 168, 110), (233, 159, 101)])
+    for x0, y0 in ((1, 1), (17, 17)):
+        stamp(img, ["c...c", ".c.c.", "..c..", ".c.c.", "c...c"], x0, y0, {"c": (255, 236, 206)})
+    return img
+
+
+def wall_damask(n=32):
+    """Dusty lavender diamonds, each holding a small brocade cross."""
+    y, x = np.mgrid[0:n, 0:n]
+    d = np.abs(x - 16) + np.abs(y - 16)
+    level = np.where(d < 16, 2, 1)
+    level[(d == 15) | (d == 17)] = 3
+    level[d == 16] = 0
+    shades = [(132, 112, 180), (156, 136, 202), (165, 146, 210), (178, 160, 219), (202, 188, 234)]
+    img = pick(level, shades)
+    cross = ["......o......", ".....ooo.....", "....ooooo....", "..o..ooo..o..", ".ooo..o..ooo.", "..oooo.oooo.."]
+    cross += ["ooo.ooooo.ooo"] + cross[::-1]
+    stamp(img, cross, 11, 11, {"o": shades[1]})
+    stamp(img, cross, 10, 10, {"o": shades[4]})
+    stamp(img, cross, 27, 27, {"o": shades[0]})
+    stamp(img, cross, 26, 26, {"o": shades[3]})
+    return img
+
+
+def wall_midnight(n=64):
+    """Royal navy night: dithered drifts of cloud, twinkling stars and a crescent moon."""
+    y, x = np.mgrid[0:n, 0:n]
+    bayer = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[y % 4, x % 4] / 16
+    t = 2 * np.pi / n
+    drift = np.sin(t * (x + 2 * y) + 1.4 * np.sin(t * (x - y))) + 0.6 * np.sin(t * (2 * x - y) + 2)
+    img = pick(np.floor(drift * 0.9 + 0.6 + bayer), [(45, 56, 122), (52, 64, 134), (60, 73, 146)])
+    light = {"w": (250, 246, 220), "m": (176, 188, 238), "d": (112, 128, 200)}
+    moon = ["...www...", "..ww.....", ".ww......", ".ww......", ".www...w.", "..wwwwww.", "...wwww.."]
+    stamp(img, moon, 9, 11, {"w": (255, 232, 160)})
+    for sx, sy in ((45, 7), (30, 46)):
+        stamp(img, ["...d...", "...m...", "..mwm..", "dmwwwmd", "..mwm..", "...m...", "...d..."], sx, sy, light)
+    for sx, sy in ((31, 20), (56, 31), (8, 40), (50, 54)):
+        stamp(img, [".m.", "mwm", ".m."], sx, sy, light)
+    for i, (sx, sy) in enumerate(((3, 4), (25, 6), (36, 30), (18, 32), (60, 18), (44, 42), (14, 56), (61, 46), (24, 60), (2, 26), (40, 61))):
+        stamp(img, ["wm"[i % 2]], sx, sy, light)
+    return img
+
+
+def wall_parquet(n=48):
+    """Butterscotch herringbone floor, 8x24 planks with a little grain."""
+    y, x = np.mgrid[0:n, 0:n]
+    k = (x // 8 - y // 8) % 6  # which third of a plank: 0..2 lie flat, 5..3 stand up
+    flat = k < 3
+    along = np.where(flat, k * 8 + x % 8, (5 - k) * 8 + y % 8)
+    across = np.where(flat, y, x) % 8
+    plank = np.where(flat, y // 8, 6 + x // 8)
+    level = np.array([2, 3, 2, 3, 2, 3, 3, 2, 3, 2, 2, 3])[plank]
+    grain = ((across == 2) & ((along + plank * 5) % 24 < 11)) | ((across == 5) & ((along + plank * 7) % 24 > 12))
+    level = level - grain
+    level[across == 0] = 4
+    level[(across == 7) | (along == 23)] = 0
+    return pick(level, [(178, 118, 50), (206, 146, 68), (218, 160, 80), (226, 170, 90), (238, 190, 112)])
+
+
+def wall_sakura(n=64):
+    """Dusty rose with five-petal cherry blossoms and a few loose petals."""
+    y, x = np.mgrid[0:n, 0:n]
+    img = pick((x + y) % 8 + (x - y) % 8 == 0, [(216, 142, 166), (226, 158, 180)])
+    tone = {"w": (255, 236, 241), "p": (248, 206, 220), "r": (204, 92, 128), "y": (255, 218, 120)}
+    shadow = dict.fromkeys("wpry", (192, 116, 144))
+    bloom = [
+        "....w.w....",
+        "...wwwww...",
+        ".ww.www.ww.",
+        "wwwwwpwwwww",
+        "wwwpprppwww",
+        ".wwwryrwww.",
+        "..wwprpww..",
+        ".wwwpwpwww.",
+        ".wwww.wwww.",
+        ".w.ww.ww.w.",
+        "..ww...ww..",
+    ]
+    for bx, by in ((8, 7), (40, 39)):
+        stamp(img, bloom, bx + 1, by + 1, shadow)
+        stamp(img, bloom, bx, by, tone)
+    small = ["..w..", "ww.ww", "wwrww", ".www.", ".w.w."]
+    for bx, by in ((43, 12), (11, 44)):
+        stamp(img, small, bx + 1, by + 1, shadow)
+        stamp(img, small, bx, by, tone)
+    for bx, by, petal in ((29, 25, [".ww", "wwp", "wp."]), (57, 28, ["ww.", "pww", ".pw"]), (27, 57, ["ww.", "pww", ".pw"]), (59, 60, [".ww", "wwp", "wp."])):
+        stamp(img, petal, bx, by, tone)
+    return img
+
+
+def wall_terracotta(n=32):
+    """Sun-baked octagon tiles with cream cabochons at the corners."""
+    y, x = np.mgrid[0:n, 0:n]
+    u, w = x % 16, y % 16
+    corner = np.minimum(u, 16 - u) + np.minimum(w, 16 - w)
+    level = np.where((x // 16 + y // 16) % 2 == 0, 2, 3)
+    level[(u == 1) | (w == 1) | ((corner == 6) & (u + w < 16))] = 4
+    level[(u == 15) | (w == 15) | ((corner == 6) & (u + w > 16))] = 1
+    level[(u == 0) | (w == 0) | (corner == 5)] = 0
+    level[corner < 5] = 5
+    level[(corner == 4) & (u < 8) & (w < 8)] = 6  # lower right edge of each cabochon, in shade
+    return pick(level, [(168, 84, 62), (190, 99, 72), (206, 112, 82), (216, 124, 92), (228, 140, 105), (238, 184, 136), (218, 156, 112)])
+
+
+def wall_seigaiha(n=32):
+    """Periwinkle seigaiha, the Edo wave scales: each row of arcs tucks under the next."""
+    y, x = np.mgrid[0:n, 0:n]
+    level = np.zeros((n, n), int)
+    rings = np.array([2, 2, 2, 3, 3, 1, 1, 1, 3, 3, 2, 2, 2, 3, 3, 0])
+    for row in range(-1, 7):
+        cx = 15.5 + 16 * (row % 2)
+        dx = (x - cx + n / 2) % n - n / 2
+        r = np.hypot(dx, y - (row * 8 - 0.5)).astype(int)
+        level = np.where(r < 16, rings[np.minimum(r, 15)], level)
+    return pick(level, [(92, 109, 186), (106, 125, 201), (115, 134, 208), (148, 166, 230)])
+
+
+def wall_circuit(n=64):
+    """Sage circuit board: etched traces, solder pads and one sleepy chip."""
+    y, x = np.mgrid[0:n, 0:n]
+    img = pick((x % 8 == 4) & (y % 8 == 4), [(142, 176, 154), (130, 164, 143)])
+    etch, trace, pad, chip = (120, 154, 134), (174, 204, 181), (210, 228, 204), (98, 131, 117)
+
+    def walk(points):
+        """Every pixel along a run of straight or 45 degree segments."""
+        for (x0, y0), (x1, y1) in zip(points, points[1:]):
+            for i in range(steps := max(abs(x1 - x0), abs(y1 - y0))):
+                yield x0 + (x1 - x0) * i // steps, y0 + (y1 - y0) * i // steps
+        yield points[-1]
+
+    routes = [
+        [(28, 20), (28, 12), (20, 4), (4, 4)],
+        [(36, 20), (36, 8), (44, 0), (44, -12), (36, -20), (36, -24)],
+        [(20, 28), (12, 28), (4, 20), (4, 12)],
+        [(20, 36), (-12, 36)],
+        [(44, 28), (52, 28), (60, 20), (60, 4)],
+        [(44, 36), (52, 36)],
+        [(28, 44), (28, 52), (20, 60), (12, 60)],
+        [(12, 44), (12, 48), (4, 56), (-8, 56), (-12, 52), (-12, 44)],
+    ]
+    for shift, colour in ((1, etch), (0, trace)):
+        for route in routes:
+            for px, py in walk(route):
+                img[(py + shift) % n, (px + shift) % n] = colour
+    ends = [(4, 4), (4, 12), (52, 36), (60, 4), (12, 60), (12, 44), (52, 44)]
+    for px, py in ends:
+        stamp(img, [".ooo.", "oo.oo", "o...o", "oo.oo", ".ooo."], px - 1, py - 1, {"o": etch})
+        stamp(img, [".ooo.", "ooooo", "ooxoo", "ooooo", ".ooo."], px - 2, py - 2, {"o": pad, "x": chip})
+    img[24:42, 24:42] = etch
+    img[23:41, 23:41] = chip
+    img[24:40, 24:40] = (112, 146, 130)
+    stamp(img, ["oo", "oo"], 26, 26, {"o": trace})
+    for i in (28, 36):
+        for py, px in ((i, 21), (i, 41), (21, i), (41, i)):
+            img[py, px] = img[py + (px == i), px + (py == i)] = pad
+    return img
+
+
+WALLS = {
+    "lace": wall_lace, "teal": wall_teal, "sky": wall_sky, "meadow": wall_meadow,
+    "gingham": wall_gingham, "damask": wall_damask, "midnight": wall_midnight, "parquet": wall_parquet,
+    "sakura": wall_sakura, "terracotta": wall_terracotta, "seigaiha": wall_seigaiha, "circuit": wall_circuit,
+}
 
 
 def build_wallpapers() -> None:
@@ -869,7 +1036,7 @@ def build_wallpapers() -> None:
     for name, fn in WALLS.items():
         img = Image.fromarray(fn().astype(np.uint8)).quantize(32)
         img.save(WALLPAPERS / f"{name}.png", optimize=True)
-        print(f"wallpaper {name:8} {img.width}x{img.height}")
+        print(f"wallpaper {name:10} {img.width}x{img.height}")
 
 
 def main() -> None:
